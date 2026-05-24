@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>A&E Nursing Duty Assignment</title>
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <p class="eyebrow">North Lantau Hospital A&E</p>
+      <h1>Daily Nursing Duty Assignment</h1>
+    </div>
+    <div class="top-actions">
+      <button id="printBtn" class="icon-btn" title="Print">Print</button>
+      <button id="exportCsvBtn" class="icon-btn" title="Export CSV">CSV</button>
+      <button id="exportExcelBtn" class="primary">Excel</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="workspace">
+      <aside class="panel controls">
+        <div class="tabs" role="tablist" aria-label="Setup sections">
+          <button class="tab active" data-tab="import" type="button">Import</button>
+          <button class="tab" data-tab="setup" type="button">Setup</button>
+          <button class="tab" data-tab="rules" type="button">Rules</button>
+        </div>
+
+        <div id="importTab" class="tab-panel active">
+          <label class="file-drop">
+            <input id="fileInput" type="file" accept=".xlsx,.xls,.csv,.tsv,.txt,.jpg,.jpeg,.png,.webp">
+            <span>Upload roster Excel, CSV, or image</span>
+            <small>Excel/CSV is most reliable. Images use browser OCR when available.</small>
+          </label>
+
+          <div id="ocrBox" class="ocr-box hidden">
+            <div class="section-head">
+              <h2>OCR text</h2>
+              <button id="runOcrBtn" type="button">Read Image</button>
+            </div>
+            <textarea id="ocrText" spellcheck="false" placeholder="OCR text will appear here. You can correct it before import."></textarea>
+            <button id="importOcrBtn" type="button" class="primary">Import OCR Text</button>
+          </div>
+
+          <div class="section-head">
+            <h2>Roster Preview</h2>
+            <button id="generateBtn" class="primary" type="button">Generate</button>
+          </div>
+          <div id="parseStatus" class="status">No roster loaded yet.</div>
+          <div id="rosterAudit" class="audit-list"></div>
+          <div id="rosterPreview" class="mini-table"></div>
+        </div>
+
+        <div id="setupTab" class="tab-panel">
+          <label>Role 1 eligible nurses
+            <textarea id="role1List" placeholder="One staff name per line"></textarea>
+          </label>
+          <label>Role 5+6 eligible nurses
+            <textarea id="role56List" placeholder="One staff name per line"></textarea>
+          </label>
+          <label>Senior staff list, if roster has no Rank column
+            <textarea id="seniorList" placeholder="DyWM / APN / NO names, one per line"></textarea>
+          </label>
+          <label>Male staff list
+            <textarea id="maleList" placeholder="Male RN and senior staff names, one per line"></textarea>
+          </label>
+          <label>RN limited to role 7 or 8
+            <textarea id="rn78List" placeholder="One staff name per line"></textarea>
+          </label>
+          <label>Junior RN list for role 2/3 balance
+            <textarea id="juniorNo23List" placeholder="One staff name per line"></textarea>
+          </label>
+          <div class="setup-actions">
+            <button id="saveSetupBtn" type="button" class="primary">Save Setup</button>
+            <button id="exportSetupBtn" type="button">Export Setup</button>
+            <label class="import-setup">
+              <input id="setupFileInput" type="file" accept=".json,application/json">
+              <span>Import Setup</span>
+            </label>
+          </div>
+          <p class="setup-note">Export creates a setup.json file you can keep in this app folder or import on another computer.</p>
+        </div>
+
+        <div id="rulesTab" class="tab-panel">
+          <dl class="rules">
+            <dt>A duty roles</dt><dd>IC, 2nd IC, 1, 2, 3, 4, 5+6, 8. Role 7 is never used.</dd>
+            <dt>P duty roles</dt><dd>IC, 2nd IC, 1, 2, 3, 4, 5+6, 7, 8.</dd>
+            <dt>Senior ranks</dt><dd>DyWM, APN, NO. Senior staff fill IC and 2nd IC first; third senior is role 7 for P duty, or role 4/8 for A duty.</dd>
+            <dt>Training rules</dt><dd>Role 1 and 5+6 only use nurses from the saved eligibility lists.</dd>
+            <dt>A to N rule</dt><dd>Senior staff on A today and N tomorrow cannot be IC today; they are preferred for 2nd IC.</dd>
+            <dt>Male staff rule</dt><dd>If there are 4 or more male RN, or 1 male senior plus 3 or more male RN, one eligible male RN is preferred for role 1.</dd>
+            <dt>RN restrictions</dt><dd>Names in the role 7/8 list can only be assigned role 7 or 8. For roles 2 and 3, at most one nurse from the junior list is assigned in the same shift.</dd>
+          </dl>
+        </div>
+      </aside>
+
+      <section class="results">
+        <div class="summary-strip">
+          <div><strong id="dayCount">0</strong><span>days</span></div>
+          <div><strong id="tableCount">0</strong><span>tables</span></div>
+          <div><strong id="warningCount">0</strong><span>warnings</span></div>
+        </div>
+
+        <div id="warnings" class="warnings hidden"></div>
+        <div id="assignments" class="assignment-grid empty">
+          <p>Upload a roster, maintain the eligibility lists, then generate assignments.</p>
+        </div>
+      </section>
+    </section>
+  </main>
+</body>
+</html>
